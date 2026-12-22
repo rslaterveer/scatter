@@ -2,7 +2,7 @@
 
 namespace
 {
-const juce::Colour panel (0xff24211f), raised (0xff35302d), edge (0xff4a433f), unlit (0xff57504b), text (0xfff3ece6), lit (0xffff7a3d);
+const juce::Colour panel (0xff0b0c0b), raised (0xff191b19), edge (0xff333733), unlit (0xff343a35), text (0xfff1f5f1), lit (0xff2bff5e);
 
 juce::Font font (float h) { return juce::Font (juce::FontOptions (h, juce::Font::bold)); }
 
@@ -21,13 +21,13 @@ struct Look : juce::LookAndFeel_V4
         }
         const float k = r * 0.76f;
         g.setColour (juce::Colours::black.withAlpha (0.35f)); g.fillEllipse (juce::Rectangle<float> (k * 2, k * 2).withCentre (c.translated (0, 7)));
-        g.setGradientFill ({ juce::Colour (0xff5a524d), c.x, c.y - k, juce::Colour (0xff2c2826), c.x, c.y + k, false });
+        g.setGradientFill ({ juce::Colour (0xff4a4e4a), c.x, c.y - k, juce::Colour (0xff1b1d1b), c.x, c.y + k, false });
         g.fillEllipse (juce::Rectangle<float> (k * 2, k * 2).withCentre (c));
-        g.setColour (juce::Colour (0xff3b3532)); g.fillEllipse (juce::Rectangle<float> (k * 1.66f, k * 1.66f).withCentre (c));
+        g.setColour (juce::Colour (0xff272a27)); g.fillEllipse (juce::Rectangle<float> (k * 1.66f, k * 1.66f).withCentre (c));
         const float a = a0 + pos * (a1 - a0);
         juce::Path p; p.startNewSubPath (c.getPointOnCircumference (k * 0.42f, a)); p.lineTo (c.getPointOnCircumference (k * 0.76f, a));
         g.setColour (text); g.strokePath (p, { 8.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded });
-        if (s.hasKeyboardFocus (false)) { g.setColour (text.withAlpha (0.5f)); g.drawEllipse (juce::Rectangle<float> (k * 2, k * 2).withCentre (c).reduced (1.0f), 1.5f); }
+        if (s.hasKeyboardFocus (false)) { g.setColour (text.withAlpha (0.4f)); g.drawEllipse (juce::Rectangle<float> (k * 2, k * 2).withCentre (c).reduced (1.0f), 1.5f); }
     }
 
     void drawButtonBackground (juce::Graphics& g, juce::Button& b, const juce::Colour&, bool over, bool down) override

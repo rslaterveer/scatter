@@ -6,12 +6,8 @@ permissions:
   contents: read
 jobs:
   mac:
-    # Both build the same universal plugin. Whichever Mac is free first is good enough.
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [macos-15, macos-15-intel]
-    runs-on: ${{ matrix.runner }}
+    # An Intel runner, as the ARM ones queue for ages. The plugin is built for both chip types either way.
+    runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -39,6 +35,6 @@ jobs:
         run: cp README.md out/ && cd out && ditto -c -k --sequesterRsrc . ../SCATTER-mac.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: SCATTER-${{ matrix.runner }}
+          name: SCATTER-mac-universal
           path: SCATTER-mac.zip
           if-no-files-found: error

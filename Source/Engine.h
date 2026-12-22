@@ -72,6 +72,7 @@ inline void makePlan (Plan& steps, int pattern, double intensity, int variation)
     bool taken[16] {};
     Segment order[16];
     int count = 0, filled = 0;
+    int bag[3] { 0, 1, 2 }; bool shuffle = true;             // Chaos deals stutter, reverse and jump in turn
 
     for (int tries = 0; tries < 200 && filled < limit; ++tries)
     {
@@ -82,11 +83,17 @@ inline void makePlan (Plan& steps, int pattern, double intensity, int variation)
             case Reverse: r.next(); move = mReverse; break;
             case Jump:    r.next(); move = mJump; break;
             case Broken:  { static constexpr Move m[] { mHop, mHop, mFlip }; move = m[r.index (3)]; break; }
-            default:      { static constexpr Move m[] { mStutter, mStutter, mReverse, mJump, mHop }; move = m[r.index (5)]; break; }
+            default: break;
         }
 
         Segment c;
-        switch (move)
+        if (pattern == Chaos)
+        {
+            if (shuffle) { for (int i = 2; i > 0; --i) std::swap (bag[i], bag[r.index (i + 1)]); shuffle = false; }
+            static constexpr int z[] { 1, 2, 2 }; static constexpr Kind kinds[] { Kind::stutter, Kind::reverse, Kind::jump };
+            c.size = z[r.index (3)]; c.kind = kinds[bag[count % 3]]; c.chunk = c.kind == Kind::stutter ? 0.5 : c.size;
+        }
+        else switch (move)
         {
             case mStutter: { static constexpr int z[] { 1, 1, 2, 2, 2, 4 }; c.kind = Kind::stutter; c.size = z[r.index (6)]; c.chunk = c.size == 4 ? 1.0 : 0.5; break; }
             case mReverse: { static constexpr int z[] { 1, 2, 2, 4 }; c.kind = Kind::reverse; c.size = z[r.index (4)]; c.chunk = c.size; break; }
@@ -108,16 +115,19 @@ inline void makePlan (Plan& steps, int pattern, double intensity, int variation)
         c.src = c.start;
         if (c.kind == Kind::jump)
         {
-            static constexpr int big[] { -12, -8, -4, 4, 8 }, small[] { -8, -6, -4, -3, -2, 2, 3, 4, 6 };
-            int offs[9], m = 0;
+            static constexpr int big[] { -12, -8, -4, 4, 8 }, small[] { -8, -6, -4, -3, -2, 2, 3, 4, 6 },
+                                 offBeat[] { -7, -6, -5, -3, -2, 2, 3, 5, 6, 7 };   // never a whole beat: that sounds the same on hats
+            int offs[10], m = 0;
             auto add = [&] (int o) { if (c.start + o >= 0 && c.start + o + c.size <= 16) offs[m++] = o; };
-            if (c.size == 4) for (int o : big) add (o); else for (int o : small) add (o);
+            if (pattern == Chaos) for (int o : offBeat) add (o);
+            else if (c.size == 4) for (int o : big) add (o); else for (int o : small) add (o);
             c.src = c.start + offs[r.index (m)];
         }
         c.g1 = c.kind == Kind::stutter ? 0.75 : 1.0;
         for (int i = 0; i < c.size; ++i) taken[c.start + i] = true;
         filled += c.size;
         order[count++] = c;
+        if (count % 3 == 0) shuffle = true;
     }
 
     int used = 0;
