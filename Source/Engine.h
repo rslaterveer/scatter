@@ -1,5 +1,6 @@
 // Tempo-locked glitch engine. No JUCE in here, no allocation after prepare().
-// Every glitch reads from the PREVIOUS bar, so there is no latency and nothing to look ahead for.
+// Every glitch reads audio from earlier in the SAME bar (stutters grab the live hit), so there is no latency,
+// it works from the first bar on, and a bounce that starts on any bar line matches playback.
 #pragma once
 #include <algorithm>
 #include <cmath>
@@ -46,8 +47,8 @@ inline void makePlan (Plan& steps, int pattern, double intensity, int variation)
     if (pattern == Roll)
     {
         const int len = intensity > 0.72 ? 8 : intensity > 0.36 ? 4 : 2;
-        static constexpr int srcs[] { 0, 2, 3, 4, 8, 10, 12 };
-        const int src = srcs[r.index (7)];
+        static constexpr int back[] { 0, 1, 2, 3, 4, 6, 8 };       // the hit where the roll starts, or one just before it
+        const int src = 16 - len - back[r.index (7)];
         const double tight = intensity > 0.9 ? 0.5 : 1.0;
         int at = 16 - len, seg = std::max (1, len / 2);
         double chunk = len == 2 ? 0.5 : 1.0;
@@ -105,20 +106,20 @@ inline void makePlan (Plan& steps, int pattern, double intensity, int variation)
         int slots[64], n = 0;
         for (int s = 0; s + c.size <= 16; s += c.size)
         {
-            bool ok = s > 0 || count > 5;                    // the downbeat goes last
+            bool ok = s > 0 || (count > 5 && c.kind == Kind::stutter);   // the downbeat goes last, and only live
             for (int i = 0; i < c.size; ++i) if (taken[s + i]) ok = false;
             if (ok) for (int w = 0; w < 1 + s / 4; ++w) slots[n++] = s;   // favour the end of the bar
         }
         if (n == 0 || filled + c.size > limit) continue;
 
         c.start = slots[r.index (n)];
-        c.src = c.start;
+        c.src = c.kind == Kind::reverse ? c.start - c.size : c.start;      // reverse plays what you just heard, backwards
         if (c.kind == Kind::jump)
         {
-            static constexpr int big[] { -12, -8, -4, 4, 8 }, small[] { -8, -6, -4, -3, -2, 2, 3, 4, 6 },
-                                 offBeat[] { -7, -6, -5, -3, -2, 2, 3, 5, 6, 7 };   // never a whole beat: that sounds the same on hats
-            int offs[10], m = 0;
-            auto add = [&] (int o) { if (c.start + o >= 0 && c.start + o + c.size <= 16) offs[m++] = o; };
+            static constexpr int big[] { -12, -8, -4 }, small[] { -8, -6, -4, -3, -2, -1 },
+                                 offBeat[] { -7, -6, -5, -3, -2, -1 };   // never a whole beat: that sounds the same on hats
+            int offs[6], m = 0;
+            auto add = [&] (int o) { if (c.start + o >= 0 && o <= -c.size) offs[m++] = o; };
             if (pattern == Chaos) for (int o : offBeat) add (o);
             else if (c.size == 4) for (int o : big) add (o); else for (int o : small) add (o);
             c.src = c.start + offs[r.index (m)];
@@ -171,7 +172,7 @@ public:
 
     void set (int p, double i, int v) { pattern = std::clamp (p, 0, (int) numPatterns - 1); intensity = i; variation = v; }
 
-    void reset() { written = 0; running = false; voice = tail = {}; tailLeft = 0; curStep = -1; haveKey = false; active = {}; stepIn = -1; }
+    void reset() { running = false; voice = tail = {}; tailLeft = 0; curStep = -1; haveKey = false; active = {}; stepIn = -1; }
 
     // songPos: samples since a bar line in the song. A jump by whole bars (cycle mode) keeps the captured bar.
     void process (float* l, float* r, int n, double songPos)
@@ -188,6 +189,7 @@ public:
             const double lift = songPos < 0.0 ? std::ceil (-songPos / bar) + 1.0 : 0.0;   // count-in: keep positions positive
             shift = lift * bar;
             pos = (int64_t) std::floor (songPos + shift + 0.5);
+            origin = pos;
             running = true;
         }
         for (int i = 0; i < n; ++i, ++pos) tick (l[i], r != nullptr ? r + i : nullptr);
@@ -206,7 +208,7 @@ private:
     {
         if (v.dry) return buf[ch][(size_t) (pos % size)];
         const int64_t i = v.rev ? v.from - (pos - v.t0) : v.from + (pos - v.t0);
-        return i < 0 || i > pos || i < pos - size + 1 ? 0.0f : buf[ch][(size_t) (i % size)] * v.gain;
+        return i < origin || i > pos || i < pos - size + 1 ? 0.0f : buf[ch][(size_t) (i % size)] * v.gain;
     }
 
     void switchTo (const Voice& v) { if (haveKey) { tail = voice; tailLeft = fade; } voice = v; }
@@ -215,7 +217,6 @@ private:
     {
         buf[0][(size_t) (pos % size)] = l;
         buf[1][(size_t) (pos % size)] = r != nullptr ? *r : l;
-        ++written;
 
         const double g = (double) (pos + cut);
         const auto st = (int64_t) std::floor (g / step);
@@ -224,10 +225,12 @@ private:
             curStep = st;
             barNo = st / 16; stepIn = (int) (st - barNo * 16);
             active = {};
-            if (intensity > 0.001 && (double) written > bar + (double) cut)
+            if (intensity > 0.001)
             {
                 Plan plan; makePlan (plan, pattern, intensity, layoutFor (pattern, variation, songBar()));
-                active = plan[stepIn];
+                const auto& s = plan[stepIn];
+                const double needs = (double) barNo * bar + s.src * step - (double) cut;
+                if (needs >= (double) (origin - cut - 2)) active = s;       // started mid-bar: wait until that audio has been heard
             }
         }
 
@@ -241,7 +244,7 @@ private:
             key.barNo = barNo; key.kind = active.kind; key.start = active.start; key.src = active.src; key.k = k; key.chunk = active.chunk;
             if (! haveKey || ! (key == lastKey))
             {
-                const double src = barStart - bar + active.src * step - (double) cut, p = t - k * c;
+                const double src = barStart + active.src * step - (double) cut, p = t - k * c;
                 const double frac = active.size > active.chunk ? k / std::max (1.0, active.size / active.chunk - 1.0) : 0.0;
                 Voice v; v.dry = false; v.rev = active.kind == Kind::reverse; v.t0 = pos;
                 v.gain = (float) ((active.g0 + (active.g1 - active.g0) * frac)
@@ -267,7 +270,7 @@ private:
 
     double sr = 44100, bpm = 0, step = 1, bar = 16, shift = 0, intensity = 0;
     int pattern = 0, variation = 1, stepIn = -1;
-    int64_t cut = 0, fade = 1, size = 1, pos = 0, written = 0, curStep = -1, barNo = 0, tailLeft = 0;
+    int64_t cut = 0, fade = 1, size = 1, pos = 0, origin = 0, curStep = -1, barNo = 0, tailLeft = 0;
     bool running = false, haveKey = false;
     std::vector<float> buf[2];
     Segment active; Voice voice, tail; Key lastKey;

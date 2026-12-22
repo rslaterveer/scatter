@@ -22,11 +22,11 @@ Pick a pattern, turn the knob. 0 is off.
 - For fills, automate Intensity: 0, up for the last half bar, back to 0.
 - Each pattern has 128 variations. Press the selected pattern again to jump to another one at random.
   The variation is saved with the project and can be automated.
-- Chaos changes every bar, but the same bar of the song always sounds the same. Start a bounce two bars
-  before the first glitch, so it has a full bar to work from.
+- Chaos changes every bar, but the same bar of the song always sounds the same.
+- Start a bounce on a bar line and it matches what you heard, first bar included.
 - Double-click the knob to switch it off.
-- After you press play, or jump to a different spot in a bar, it needs one full bar before it glitches.
-- The grid is 4/4. A tempo change makes it wait one bar.
+- If you start in the middle of a bar, a glitch waits until the audio it needs has gone by.
+- The grid is 4/4.
 
 ## Build it yourself, without the full Xcode
 

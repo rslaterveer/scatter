@@ -15,8 +15,16 @@ static std::vector<float> play (int from, int bars, int cycle, int block, int va
     }
     return out;
 }
-static bool same (const std::vector<float>& a, int ba, const std::vector<float>& b, int bb, int n)
-{ const int m = 500; for (int i = m; i < n * bar - m; ++i) if (std::abs (a[(size_t) (ba * bar + i)] - b[(size_t) (bb * bar + i)]) > 1e-6f) return false; return true; }
+static bool same (const std::vector<float>& a, int ba, const std::vector<float>& b, int bb, int n, int allowedRun = 0)
+{
+    // allowedRun: slices start 5 ms ahead of the grid, and before a cold start that sliver doesn't exist. Bar 1 only.
+    for (int i = 0, run = 0; i < n * bar - 240; ++i)
+    {
+        run = std::abs (a[(size_t) (ba * bar + i)] - b[(size_t) (bb * bar + i)]) > 1e-6f ? run + 1 : 0;
+        if (run > (i < bar ? allowedRun : 0)) return false;
+    }
+    return true;
+}
 int main()
 {
     int bad = 0; auto ok = [&] (bool c, const char* t) { std::printf ("%s %s\n", c ? "ok   " : "FAIL ", t); bad += ! c; };
@@ -24,7 +32,7 @@ int main()
     for (int v = 1; v <= 20; ++v) for (double a : { 0.5, 0.8, 1.0 })
     {
         auto s = play (0, 12, 0, 512, v, a), t = play (0, 12, 0, 333, v, a), c = play (0, 12, 4, 512, v, a), m = play (5, 6, 0, 512, v, a);
-        blocks &= same (s, 0, t, 0, 12); passes &= same (c, 4, c, 8, 4); bounce &= same (c, 6, s, 2, 2); starts &= same (m, 2, s, 7, 4);   // from the 2nd bar: the first downbeat after a start is always dry
+        blocks &= same (s, 0, t, 0, 12); passes &= same (c, 4, c, 8, 4); bounce &= same (c, 0, s, 0, 4) && same (c, 8, s, 0, 4, 450); starts &= same (m, 0, s, 5, 6, 450);
         for (int b = 2; b < 12; ++b) { ++total; changed += ! same (s, b, s, b - 1, 1); }
     }
     ok (blocks, "same at any buffer size"); ok (passes, "every cycle pass identical"); ok (bounce, "cycle matches straight playback"); ok (starts, "starting halfway gives the same bars");

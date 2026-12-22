@@ -30,12 +30,12 @@ int main()
     juce::ScopedJuceInitialiser_GUI gui; ScatterProcessor p; Head h;
     ok (run (p, h, 48000, 512, 5, 0, 0) == "-----", "intensity 0 leaves the audio untouched");
     *p.intensity = 70.0f; *p.pattern = 5;
-    for (double sr : { 44100.0, 48000.0, 96000.0 }) for (int b : { 32, 333, 1024 }) ok (run (p, h, sr, b, 5, 0, 0) == "-XXXX", "glitches from bar 2");
-    ok (run (p, h, 48000, 512, 5, 1, 0) == "-XXXX", "1-bar cycle keeps glitching");
-    ok (run (p, h, 48000, 512, 5, 2, 8) == "-XXXX", "2-bar cycle keeps glitching");
-    ok (run (p, h, 48000, 512, 5, 0, -8) == "-XXXX", "count-in before bar 1");
-    ok (run (p, h, 48000, 512, 5, 0, 0, 1) == "-XXXX", "mono");
-    h.bpm = 137.5; ok (run (p, h, 48000, 512, 5, 0, 0) == "-XXXX", "odd tempo"); h.bpm = 124;
+    for (double sr : { 44100.0, 48000.0, 96000.0 }) for (int b : { 32, 333, 1024 }) ok (run (p, h, sr, b, 5, 0, 0) == "XXXXX", "glitches from bar 1");
+    ok (run (p, h, 48000, 512, 5, 1, 0) == "XXXXX", "1-bar cycle keeps glitching");
+    ok (run (p, h, 48000, 512, 5, 2, 8) == "XXXXX", "2-bar cycle keeps glitching");
+    ok (run (p, h, 48000, 512, 5, 0, -8) == "XXXXX", "count-in before bar 1");
+    ok (run (p, h, 48000, 512, 5, 0, 0, 1) == "XXXXX", "mono");
+    h.bpm = 137.5; ok (run (p, h, 48000, 512, 5, 0, 0) == "XXXXX", "odd tempo"); h.bpm = 124;
     h.play = false; ok (run (p, h, 48000, 512, 3, 0, 0) == "---", "stopped passes through"); h.play = true;
     *p.variation = 42; juce::MemoryBlock mb; p.getStateInformation (mb); ScatterProcessor q; q.setStateInformation (mb.getData(), (int) mb.getSize());
     ok (q.pattern->getIndex() == 5 && q.variation->get() == 42 && std::abs (q.intensity->get() - 70.0f) < 0.2f, "settings survive save and reopen");

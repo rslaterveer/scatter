@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "")
-project(Scatter VERSION 1.0.3 LANGUAGES C CXX)
+project(Scatter VERSION 1.0.4 LANGUAGES C CXX)
 if(APPLE)
   enable_language(OBJC OBJCXX)
   set(FORMATS AU VST3)
