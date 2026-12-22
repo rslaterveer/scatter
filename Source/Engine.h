@@ -142,6 +142,10 @@ inline void makePlan (Plan& steps, int pattern, double intensity, int variation)
     }
 }
 
+// Chaos gets a new layout every bar. It depends only on the bar number in the song and the variation,
+// so playback and bounce always match. The other patterns repeat one layout.
+inline int layoutFor (int pattern, int variation, int songBar) { return pattern == Chaos ? variation * 1009 + songBar : variation; }
+
 class Engine
 {
 public:
@@ -177,7 +181,7 @@ public:
             const double off = songPos - ((double) pos - shift);
             const double bars = std::round (off / bar);
             if (std::abs (off - bars * bar) > 8.0) reset();
-            else if (bars != 0.0) shift -= bars * bar;
+            else if (bars != 0.0) { shift -= bars * bar; curStep = -1; }   // new place in the song: look the layout up again
         }
         if (! running)
         {
@@ -190,6 +194,7 @@ public:
     }
 
     int currentStep() const { return stepIn; }
+    int songBar() const { return (int) (barNo - (int64_t) std::floor (shift / bar + 0.5)); }
     double barSamples() const { return bar; }
 
 private:
@@ -221,7 +226,7 @@ private:
             active = {};
             if (intensity > 0.001 && (double) written > bar + (double) cut)
             {
-                Plan plan; makePlan (plan, pattern, intensity, variation);
+                Plan plan; makePlan (plan, pattern, intensity, layoutFor (pattern, variation, songBar()));
                 active = plan[stepIn];
             }
         }

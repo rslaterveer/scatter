@@ -31,6 +31,7 @@ public:
     juce::AudioParameterFloat* intensity;
     juce::AudioParameterChoice* pattern;
     juce::AudioParameterInt* variation;
+    std::atomic<int> playingBar { 0 };
     std::atomic<int> playingStep { -1 };      // for the display only
 
 private:

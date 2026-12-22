@@ -55,6 +55,7 @@ void ScatterProcessor::processBlock (juce::AudioBuffer<float>& audio, juce::Midi
 
     engine.process (audio.getWritePointer (0), channels > 1 ? audio.getWritePointer (1) : nullptr, n, songPos);
     playingStep = engine.currentStep();
+    playingBar = engine.songBar();
 }
 
 void ScatterProcessor::getStateInformation (juce::MemoryBlock& dest)

@@ -110,7 +110,8 @@ private:
 
     void timerCallback() override
     {
-        scatter::makePlan (plan, proc.pattern->getIndex(), proc.intensity->get() * 0.01, proc.variation->get());
+        scatter::makePlan (plan, proc.pattern->getIndex(), proc.intensity->get() * 0.01,
+                           scatter::layoutFor (proc.pattern->getIndex(), proc.variation->get(), proc.playingBar));
         step = proc.playingStep;
         for (int i = 0; i < scatter::numPatterns; ++i) buttons[i].setToggleState (i == proc.pattern->getIndex(), juce::dontSendNotification);
         repaint();
