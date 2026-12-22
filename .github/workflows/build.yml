@@ -6,8 +6,13 @@ permissions:
   contents: read
 jobs:
   mac:
-    runs-on: macos-15
-    timeout-minutes: 40
+    # Both build the same universal plugin. Whichever Mac is free first is good enough.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Build
@@ -21,6 +26,8 @@ jobs:
           ditto "build/Scatter_artefacts/Release/VST3/SCATTER.vst3" out/SCATTER.vst3
           codesign --force --deep --sign - out/SCATTER.component
           codesign --force --deep --sign - out/SCATTER.vst3
+      - name: Check both chip types are in there
+        run: lipo out/SCATTER.component/Contents/MacOS/SCATTER -verify_arch arm64 x86_64
       - name: Run Apple's plugin validation
         run: |
           mkdir -p ~/Library/Audio/Plug-Ins/Components
@@ -32,6 +39,6 @@ jobs:
         run: cp README.md out/ && cd out && ditto -c -k --sequesterRsrc . ../SCATTER-mac.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: SCATTER-mac
+          name: SCATTER-${{ matrix.runner }}
           path: SCATTER-mac.zip
           if-no-files-found: error
