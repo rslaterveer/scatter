@@ -95,7 +95,7 @@ public:
 private:
     static void change (juce::RangedAudioParameter& p, float value) { p.beginChangeGesture(); p.setValueNotifyingHost (p.convertTo0to1 (value)); p.endChangeGesture(); }
 
-    // Pressing the selected pattern again gives a new variation of it.
+    // Pressing the selected pattern again gives a new take: different glitches in every bar.
     void choose (int i)
     {
         if (i != proc.pattern->getIndex()) change (*proc.pattern, (float) i);
@@ -111,7 +111,7 @@ private:
     void timerCallback() override
     {
         scatter::makePlan (plan, proc.pattern->getIndex(), proc.intensity->get() * 0.01,
-                           scatter::layoutFor (proc.pattern->getIndex(), proc.variation->get(), proc.playingBar));
+                           scatter::layoutFor (proc.variation->get(), proc.playingBar));
         step = proc.playingStep;
         for (int i = 0; i < scatter::numPatterns; ++i) buttons[i].setToggleState (i == proc.pattern->getIndex(), juce::dontSendNotification);
         repaint();

@@ -19,10 +19,10 @@ Pick a pattern, turn the knob. 0 is off.
 ## Use
 
 - Put it on the hats and percussion bus, not on the kick.
-- For fills, automate Intensity: 0, up for the last half bar, back to 0.
-- Each pattern has 128 variations. Press the selected pattern again to jump to another one at random.
-  The variation is saved with the project and can be automated.
-- Chaos changes every bar, but the same bar of the song always sounds the same.
+- Pick a pattern, set Intensity and let it run. Every bar is different. Bounce the lot and keep the bars you like.
+- Intensity is roughly how many glitches you get. Some bars come out busier than others.
+- Press the selected pattern again for a new take (128 per pattern). It's saved with the project.
+- The same bar of the song always sounds the same for a given take, so a bounce matches playback.
 - Start a bounce on a bar line and it matches what you heard, first bar included.
 - Double-click the knob to switch it off.
 - If you start in the middle of a bar, a glitch waits until the audio it needs has gone by.

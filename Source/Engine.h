@@ -37,30 +37,43 @@ private:
     uint32_t a;
 };
 
-// Raising the intensity only ever ADDS glitches to the ones already there, and tightens the stutters.
+// How long the repeating slice is, in 1/16 steps. It always fits the stutter a whole number of times.
+inline double pickRate (Random& r, int size)
+{
+    static constexpr double t = 1.0 / 3.0;
+    static constexpr double one[] { 0.5, 0.5, t, 0.25 }, two[] { 1.0, 2 * t, 2 * t, 0.5, t, 0.25 },
+                            three[] { 1.5, 1.0, 0.75, 0.5 }, four[] { 2.0, 4 * t, 1.0, 2 * t, 0.5 };
+    switch (size) { case 1: return one[r.index (4)]; case 2: return two[r.index (6)]; case 3: return three[r.index (4)]; default: return four[r.index (5)]; }
+}
+
+// Intensity is roughly the number of glitches. Within one bar, raising it only ever ADDS to what is there.
 inline void makePlan (Plan& steps, int pattern, double intensity, int variation)
 {
     for (auto& s : steps) s = {};
     if (intensity <= 0.001) return;
     Random r ((uint32_t) variation * 31u + (uint32_t) pattern + 1u);
 
+    // Some bars come out busier than others, so a long run at one setting doesn't sound flat. 100% is always full.
+    intensity = std::min (1.0, intensity * (0.7 + 0.3 * intensity + 0.6 * r.next()));
+
     if (pattern == Roll)
     {
         const int len = intensity > 0.72 ? 8 : intensity > 0.36 ? 4 : 2;
         static constexpr int back[] { 0, 1, 2, 3, 4, 6, 8 };       // the hit where the roll starts, or one just before it
         const int src = 16 - len - back[r.index (7)];
-        const double tight = intensity > 0.9 ? 0.5 : 1.0;
-        int at = 16 - len, seg = std::max (1, len / 2);
-        double chunk = len == 2 ? 0.5 : 1.0;
-        while (at < 16)
+        static constexpr double t = 1.0 / 3.0;
+        const int style = r.index (4);                          // speeding up, the same in triplets, even, slowing down
+        int sizes[4], n = 0;
+        for (int left = len, s = len / 2; left > 0; left -= sizes[n++], s = std::max (1, s / 2)) sizes[n] = std::min (s, left);
+        if (style == 3) std::reverse (sizes, sizes + n);
+        for (int j = 0, at = 16 - len; j < n; at += sizes[j++])
         {
             Segment p;
-            p.kind = Kind::stutter; p.start = at; p.size = std::min (seg, 16 - at); p.src = src;
-            p.chunk = std::max (0.25, chunk * tight);
+            p.kind = Kind::stutter; p.start = at; p.size = sizes[j]; p.src = src;
+            p.chunk = style == 1 ? p.size * t : style == 2 ? 0.5 : p.size * 0.25;
             p.g0 = 0.6 + 0.4 * (p.start - (16 - len)) / len;
             p.g1 = 0.6 + 0.4 * (p.start + p.size - (16 - len)) / len;
             for (int i = 0; i < p.size; ++i) steps[p.start + i] = p;
-            at += p.size; seg = std::max (1, seg / 2); chunk = std::max (0.25, chunk / 2);
         }
         return;
     }
@@ -91,12 +104,14 @@ inline void makePlan (Plan& steps, int pattern, double intensity, int variation)
         if (pattern == Chaos)
         {
             if (shuffle) { for (int i = 2; i > 0; --i) std::swap (bag[i], bag[r.index (i + 1)]); shuffle = false; }
-            static constexpr int z[] { 1, 2, 2 }; static constexpr Kind kinds[] { Kind::stutter, Kind::reverse, Kind::jump };
-            c.size = z[r.index (3)]; c.kind = kinds[bag[count % 3]]; c.chunk = c.kind == Kind::stutter ? 0.5 : c.size;
+            static constexpr int z[] { 1, 2, 2 }, st[] { 1, 2, 3 }; static constexpr Kind kinds[] { Kind::stutter, Kind::reverse, Kind::jump };
+            c.kind = kinds[bag[count % 3]];
+            c.size = c.kind == Kind::stutter ? st[r.index (3)] : z[r.index (3)];
+            c.chunk = c.kind == Kind::stutter ? pickRate (r, c.size) : c.size;
         }
         else switch (move)
         {
-            case mStutter: { static constexpr int z[] { 1, 1, 2, 2, 2, 4 }; c.kind = Kind::stutter; c.size = z[r.index (6)]; c.chunk = c.size == 4 ? 1.0 : 0.5; break; }
+            case mStutter: { static constexpr int z[] { 1, 2, 2, 3, 4, 4 }; c.kind = Kind::stutter; c.size = z[r.index (6)]; c.chunk = pickRate (r, c.size); break; }
             case mReverse: { static constexpr int z[] { 1, 2, 2, 4 }; c.kind = Kind::reverse; c.size = z[r.index (4)]; c.chunk = c.size; break; }
             case mJump:    { static constexpr int z[] { 2, 2, 4 }; c.kind = Kind::jump; c.size = z[r.index (3)]; c.chunk = c.size; break; }
             case mHop:     c.kind = Kind::jump; break;
@@ -137,15 +152,14 @@ inline void makePlan (Plan& steps, int pattern, double intensity, int variation)
         const double at = 0.03 + 0.94 * ((double) used / filled);
         used += order[j].size;
         if (intensity < at) break;
-        Segment s = order[j];
-        if (s.kind == Kind::stutter && intensity - at > 0.45) s.chunk = std::max (0.25, s.chunk / 2);
+        const Segment& s = order[j];
         for (int i = 0; i < s.size; ++i) steps[s.start + i] = s;
     }
 }
 
-// Chaos gets a new layout every bar. It depends only on the bar number in the song and the variation,
-// so playback and bounce always match. The other patterns repeat one layout.
-inline int layoutFor (int pattern, int variation, int songBar) { return pattern == Chaos ? variation * 1009 + songBar : variation; }
+// Every bar gets its own layout. It depends only on the bar number in the song and the variation,
+// so playback and bounce always match.
+inline int layoutFor (int variation, int songBar) { return variation * 1009 + songBar; }
 
 class Engine
 {
@@ -227,7 +241,7 @@ private:
             active = {};
             if (intensity > 0.001)
             {
-                Plan plan; makePlan (plan, pattern, intensity, layoutFor (pattern, variation, songBar()));
+                Plan plan; makePlan (plan, pattern, intensity, layoutFor (variation, songBar()));
                 const auto& s = plan[stepIn];
                 const double needs = (double) barNo * bar + s.src * step - (double) cut;
                 if (needs >= (double) (origin - cut - 2)) active = s;       // started mid-bar: wait until that audio has been heard

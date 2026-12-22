@@ -1,12 +1,12 @@
-// Chaos must change per bar, yet play back identically: across cycle passes, block sizes and start points.
+// Every pattern must change per bar, yet play back identically: across cycle passes, block sizes and start points.
 #include "../Source/Engine.h"
 #include <cstdio>
 #include <random>
 static constexpr int bar = 88200;   // 120 BPM at 44.1 kHz
-static std::vector<float> play (int from, int bars, int cycle, int block, int variation, double amount = 0.8)
+static std::vector<float> play (int from, int bars, int cycle, int block, int variation, double amount, int pattern)
 {
     std::mt19937 g (3); std::vector<float> in (bar), out; for (auto& x : in) x = (float) (g() % 2000) / 2000.0f - 0.5f;
-    scatter::Engine e; e.prepare (44100); e.setTempo (120); e.set (scatter::Chaos, amount, variation);
+    scatter::Engine e; e.prepare (44100); e.setTempo (120); e.set (pattern, amount, variation);
     for (int p = 0; p < bars * bar;)
     {
         int n = std::min (block, bars * bar - p); if (cycle) n = std::min (n, cycle * bar - p % (cycle * bar));
@@ -29,9 +29,9 @@ int main()
 {
     int bad = 0; auto ok = [&] (bool c, const char* t) { std::printf ("%s %s\n", c ? "ok   " : "FAIL ", t); bad += ! c; };
     bool blocks = true, passes = true, starts = true, bounce = true; int changed = 0, total = 0;
-    for (int v = 1; v <= 20; ++v) for (double a : { 0.5, 0.8, 1.0 })
+    for (int q = 0; q < scatter::numPatterns; ++q) for (int v = 1; v <= 10; ++v) for (double a : { 0.5, 0.8, 1.0 })
     {
-        auto s = play (0, 12, 0, 512, v, a), t = play (0, 12, 0, 333, v, a), c = play (0, 12, 4, 512, v, a), m = play (5, 6, 0, 512, v, a);
+        auto s = play (0, 12, 0, 512, v, a, q), t = play (0, 12, 0, 333, v, a, q), c = play (0, 12, 4, 512, v, a, q), m = play (5, 6, 0, 512, v, a, q);
         blocks &= same (s, 0, t, 0, 12); passes &= same (c, 4, c, 8, 4); bounce &= same (c, 0, s, 0, 4) && same (c, 8, s, 0, 4, 450); starts &= same (m, 0, s, 5, 6, 450);
         for (int b = 2; b < 12; ++b) { ++total; changed += ! same (s, b, s, b - 1, 1); }
     }
