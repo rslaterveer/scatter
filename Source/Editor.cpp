@@ -72,7 +72,7 @@ public:
     void paint (juce::Graphics& g) override
     {
         g.fillAll (panel);
-        g.setColour (text); g.setFont (font (30.0f)); g.drawText ("SCATTER", 0, 18, getWidth(), 36, juce::Justification::centred);
+        g.setColour (text); g.setFont (font (30.0f)); g.drawText ("SCAT-TR", 0, 18, getWidth(), 36, juce::Justification::centred);
         g.setFont (font (18.0f));
         const int v = juce::roundToInt (proc.intensity->get());
         g.drawText (v == 0 ? juce::String ("Off") : "Intensity " + juce::String (v) + "%", 0, 342, getWidth(), 24, juce::Justification::centred);

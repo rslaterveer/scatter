@@ -1,20 +1,20 @@
-# SCATTER
+# SCAT-TR
 
 A tempo-locked drum glitch effect for Logic (AU), with a VST3 as well.
 Pick a pattern, turn the knob. 0 is off.
 
 ## Install
 
-1. Unzip `SCATTER-mac.zip`. If your browser leaves you with a zip inside a folder, unzip that too.
+1. Unzip `SCAT-TR-mac.zip`. If your browser leaves you with a zip inside a folder, unzip that too.
 2. In Finder choose Go > Go to Folder, paste `~/Library/Audio/Plug-Ins/Components` and press return.
    If the folder doesn't exist, make it.
-3. Drag `SCATTER.component` into it.
+3. Drag `SCAT-TR.component` into it.
 4. The plugin isn't notarised by Apple, so macOS blocks it by default. This removes the block for
    this one plugin only. Paste it into Terminal:
 
-   `xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/SCATTER.component`
+   `xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/SCAT-TR.component`
 
-5. Quit and reopen Logic. It's under Audio FX > Audio Units > Robby East > SCATTER.
+5. Quit and reopen Logic. It's under Audio FX > Audio Units > Robby East > SCAT-TR.
 
 ## Use
 

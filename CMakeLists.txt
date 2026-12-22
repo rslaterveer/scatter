@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "")
-project(Scatter VERSION 1.0.2 LANGUAGES C CXX)
+project(Scatter VERSION 1.0.3 LANGUAGES C CXX)
 if(APPLE)
   enable_language(OBJC OBJCXX)
   set(FORMATS AU VST3)
@@ -19,7 +19,7 @@ else()
 endif()
 
 juce_add_plugin(Scatter
-  PRODUCT_NAME "SCATTER"
+  PRODUCT_NAME "SCAT-TR"
   COMPANY_NAME "Robby East"
   BUNDLE_ID com.robbyeast.scatter
   PLUGIN_MANUFACTURER_CODE Rbst
@@ -40,6 +40,6 @@ option(SCATTER_TESTS "Build the headless check" OFF)
 if(SCATTER_TESTS)
   juce_add_console_app(ScatterCheck)
   target_sources(ScatterCheck PRIVATE tests/check.cpp Source/Plugin.cpp Source/Editor.cpp)
-  target_compile_definitions(ScatterCheck PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JucePlugin_Name="SCATTER")
+  target_compile_definitions(ScatterCheck PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JucePlugin_Name="SCAT-TR")
   target_link_libraries(ScatterCheck PRIVATE juce::juce_audio_utils)
 endif()
